@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "name": "bench",
+  "grid": {
+    "width": 8,
+    "height": 4,
+    "pitchX": 0.7,
+    "pitchY": 0.6
+  },
+  "wavelength": 0.4,
+  "frames": [
+    {
+      "id": "pulse",
+      "kind": "impulse",
+      "x": 3,
+      "y": 1,
+      "amplitude": 1.5,
+      "phase": 0.2
+    },
+    {
+      "id": "tone",
+      "kind": "plane",
+      "binX": 1,
+      "binY": -1,
+      "amplitude": 0.5,
+      "phase": -0.6
+    },
+    {
+      "id": "window",
+      "kind": "aperture",
+      "left": 1,
+      "top": 0,
+      "right": 4,
+      "bottom": 3,
+      "amplitude": 0.7
+    }
+  ],
+  "stages": [
+    {
+      "id": "gap-a",
+      "kind": "propagate",
+      "distance": 0.31,
+      "cutoff": 0.45
+    },
+    {
+      "id": "gap-b",
+      "kind": "propagate",
+      "distance": 0.26,
+      "cutoff": 0.5
+    },
+    {
+      "id": "phase",
+      "kind": "gain",
+      "phase": 0.2,
+      "amplitude": 0.8
+    },
+    {
+      "id": "steer",
+      "kind": "tilt",
+      "binX": 2,
+      "binY": 0
+    },
+    {
+      "id": "gap-c",
+      "kind": "propagate",
+      "distance": 0.31,
+      "cutoff": 0.45
+    },
+    {
+      "id": "gap-d",
+      "kind": "propagate",
+      "distance": 0.26,
+      "cutoff": 0.5
+    }
+  ],
+  "regions": [
+    {
+      "id": "center",
+      "left": 1,
+      "top": 0,
+      "right": 6,
+      "bottom": 3
+    },
+    {
+      "id": "east",
+      "left": 3,
+      "top": 1,
+      "right": 8,
+      "bottom": 4
+    }
+  ],
+  "focus": [
+    "phase"
+  ],
+  "settings": {
+    "precision": "float64",
+    "fuse": true,
+    "memoryBytes": 8192,
+    "reference": "direct",
+    "tolerances": {
+      "abs": 1e-8,
+      "rel": 1e-7,
+      "energy": 1e-7,
+      "denominator": 1e-10
+    }
+  }
+}
