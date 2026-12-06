@@ -7,7 +7,9 @@ import { probeMode } from './operator/modes.js';
 import { isolate } from './operator/trace.js';
 import { compareVariants, readVariants } from './operator/variants.js';
 import { verify } from './operator/verify.js';
+import { runStrategy, assertStrategyReport } from './operator/strategy.js';
 import { checkBundle, issue, replay } from './report/bundle.js';
+import { canonical, sha } from './report/identity.js';
 import { readJson } from './report/io.js';
 
 const help = [
@@ -19,6 +21,7 @@ const help = [
   '  node dist/cli.js adjoint EXPERIMENT.json INPUT_FRAME PROBE_FRAME',
   '  node dist/cli.js compare EXPERIMENT.json VARIANTS.json',
   '  node dist/cli.js measure EXPERIMENT.json SAMPLES WARMUPS',
+  '  node dist/cli.js strategy EXPERIMENT.json [PREVIOUS_STRATEGY.json]',
   '  node dist/cli.js issue EXPERIMENT.json OUTPUT',
   '  node dist/cli.js check OUTPUT [MANIFEST_SHA256]',
   '  node dist/cli.js replay OUTPUT [MANIFEST_SHA256]',
@@ -48,6 +51,30 @@ function run(args: string[]): Result {
     }
     const result = replay(first, second);
     return ready(result, result.passed);
+  }
+  if (command === 'strategy' || command === 'precision' || command === 'precision-strategy' || command === 'run-strategy') {
+    if ((args.length !== 2 && args.length !== 3) || !first) {
+      return usage();
+    }
+    const spec = readExperiment(readJson(first));
+    const report = runStrategy(spec);
+    if (!second) {
+      return ready(report, report.passed);
+    }
+    const previous = assertStrategyReport(readJson(second));
+    const decisionMatches = previous.decisionDigest === report.decisionDigest;
+    const normalize = (value: unknown): unknown => JSON.parse(JSON.stringify(value)) as unknown;
+    const reportMatches = sha(canonical(normalize(previous))) === sha(canonical(normalize(report)));
+    const replay = {
+      previous: second,
+      decisionDigest: report.decisionDigest,
+      previousDecisionDigest: previous.decisionDigest,
+      decisionMatches,
+      reportMatches,
+      consistent: decisionMatches && reportMatches,
+    };
+    const body = { ...report, replay };
+    return ready(body, report.passed && replay.consistent);
   }
   const counts = { inspect: 2, verify: 2, trace: 3, mode: 3, adjoint: 4, compare: 3, measure: 4, issue: 3 } as const;
   type ExperimentCommand = keyof typeof counts;

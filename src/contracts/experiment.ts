@@ -43,6 +43,20 @@ export interface Tolerance {
   denominator: number;
 }
 
+/**
+ * 精度策略的可靠性判据。所有阈值都在报告中回显，便于把结论追溯到具体输入与段。
+ * - darkFraction：高频参考能量占总能量不超过该比例的区域视为暗区。
+ * - darkEnergy：暗区能量误差的绝对上限（能量单位为模方和）。
+ * - cancellationRatio：暗区均方根幅度相对全场均方根幅度的比值不超过该值时，标记相位抵消。
+ * - amplificationGain：单段能量放大倍数达到该值时，标记后续放大风险。
+ */
+export interface StrategyPolicy {
+  darkFraction: number;
+  darkEnergy: number;
+  cancellationRatio: number;
+  amplificationGain: number;
+}
+
 export interface Experiment {
   schema: 1;
   name: string;
@@ -58,6 +72,7 @@ export interface Experiment {
     memoryBytes: number;
     reference: 'direct' | 'separable';
     tolerances: Tolerance;
+    strategy: StrategyPolicy;
   };
 }
 
@@ -162,6 +177,27 @@ function tolerances(value: unknown, precision: Precision): Tolerance {
   };
 }
 
+function strategyPolicy(value: unknown): StrategyPolicy {
+  const row = record(value ?? {}, 'settings.strategy');
+  keys(row, ['darkFraction', 'darkEnergy', 'cancellationRatio', 'amplificationGain'], 'settings.strategy');
+  return {
+    darkFraction: real(row.darkFraction ?? 1e-3, 0, 1, 'settings.strategy.darkFraction'),
+    darkEnergy: real(row.darkEnergy ?? 1e-7, 1e-15, 1e6, 'settings.strategy.darkEnergy'),
+    cancellationRatio: real(
+      row.cancellationRatio ?? 1e-2,
+      0,
+      1,
+      'settings.strategy.cancellationRatio',
+    ),
+    amplificationGain: real(
+      row.amplificationGain ?? 1.5,
+      1,
+      1e6,
+      'settings.strategy.amplificationGain',
+    ),
+  };
+}
+
 export function readExperiment(value: unknown): Experiment {
   const row = record(value, '实验');
   keys(row, ['schema', 'name', 'grid', 'wavelength', 'frames', 'stages', 'regions', 'focus', 'settings'], '实验');
@@ -195,7 +231,7 @@ export function readExperiment(value: unknown): Experiment {
     }
   }
   const settings = record(row.settings ?? {}, 'settings');
-  keys(settings, ['precision', 'fuse', 'memoryBytes', 'reference', 'tolerances'], 'settings');
+  keys(settings, ['precision', 'fuse', 'memoryBytes', 'reference', 'tolerances', 'strategy'], 'settings');
   const precision = enumeration<Precision>(settings.precision ?? 'float64', ['float64', 'float32'], 'precision');
   const reference = enumeration<'direct' | 'separable'>(settings.reference ?? 'separable', ['direct', 'separable'], 'reference');
   if (reference === 'direct' && shape.width * shape.height > 256) {
@@ -213,6 +249,7 @@ export function readExperiment(value: unknown): Experiment {
       fuse: boolean(settings.fuse ?? true, 'fuse'),
       memoryBytes: integer(settings.memoryBytes ?? 4 * 1024 * 1024, 64, 32 * 1024 * 1024, 'memoryBytes'),
       tolerances: tolerances(settings.tolerances, precision),
+      strategy: strategyPolicy(settings.strategy),
     },
   };
 }
